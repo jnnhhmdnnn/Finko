@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinKo Daily — 금융·회계 비즈니스 한국어</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans KR', 'sans-serif'],
+            kr: ['Noto Sans KR', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#1e1b4b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      font-family: 'Inter', 'Noto Sans KR', sans-serif;
+    }
+    /* Smooth 3D Flashcard Flip */
+    .perspective {
+      perspective: 1200px;
+    }
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .card-back {
+      transform: rotateY(180deg);
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes pulse-soft {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    .speaking-pulse {
+      animation: pulse-soft 1s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-4 opacity-0">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium border border-slate-700">
+      <span id="toast-icon">✓</span>
+      <span id="toast-msg">Saved</span>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (replaces confirm()) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-6">
+      <h3 class="text-lg font-bold text-slate-900 mb-2">Reset All Progress?</h3>
+      <p class="text-sm text-slate-600 mb-6">This will clear your streak, mastered cards, bookmarks, XP, and daily review history. This action cannot be undone.</p>
+      <div class="flex justify-end gap-2.5">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+        <button onclick="executeReset()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 transition shadow-sm">Reset Everything</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Top Header -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('dashboard')">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-slate-900 to-indigo-700 flex items-center justify-center text-white font-bold shadow-sm">
+            ₩
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 leading-none">FinKo Daily</h1>
+              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">INT-BIZ</span>
+            </div>
+            <p class="text-[11px] font-medium text-slate-500 font-kr mt-0.5">금융·회계 비즈니스 한국어</p>
+          </div>
+        </div>
+
+        <!-- Right Stats & Controls -->
+        <div class="flex items-center gap-2 sm:gap-4">
+          <!-- Romanization Toggle -->
+          <button id="romanization-toggle" onclick="toggleRomanization()" title="Toggle Romanization" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 transition text-xs font-semibold text-slate-600">
+            <span class="hidden sm:inline">Romanization</span>
+            <span class="sm:hidden">Rom</span>
+            <span id="rom-pill" class="inline-block w-2 h-2 rounded-full bg-slate-300 transition-colors"></span>
+          </button>
+
+          <!-- Streak Pill -->
+          <div class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200/70 text-amber-800 text-xs font-bold">
+            <svg class="w-4 h-4 text-amber-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2c.3 3.2-1.2 5.3-2.5 6.8-.9 1.1-1.7 2.2-1.7 3.9 0 2.3 1.9 4.3 4.2 4.3s4.2-2 4.2-4.3c0-1.1-.4-2.1-1-2.9.6 2.1-.6 3.5-1.6 4.1 1-1.8.8-4.5-1.6-6.9zM12 22c-4.4 0-8-3.5-8-7.8 0-3.2 1.8-5.7 3.6-7.6C9.1 5 10.6 3.2 11 1h.9c1.2 2.4 3.5 4.4 5.2 6.8 1.8 2.4 2.9 4.5 2.9 6.4 0 4.3-3.6 7.8-8 7.8z"/></svg>
+            <span id="header-streak">1</span>
+            <span class="hidden md:inline font-medium text-amber-700">day</span>
+          </div>
+
+          <!-- Daily Goal Progress (Desktop) -->
+          <div class="hidden md:flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+            <div class="text-right">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Daily Goal</div>
+              <div class="text-xs font-bold text-slate-800"><span id="header-reviewed">0</span>/<span id="header-goal">10</span> cards</div>
+            </div>
+            <div class="w-16 h-2 bg-slate-200 rounded-full overflow-hidden">
+              <div id="header-progress-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- XP Badge -->
+          <div class="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200/70 text-emerald-800 text-xs font-bold">
+            <span>XP</span>
+            <span id="header-xp">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1 overflow-x-auto no-scrollbar -mb-px pb-0">
+        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="tab-btn flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-semibold border-b-2 transition whitespace-nowrap">
+          <span>오늘의 학습</span>
+          <span class="text-xs opacity-70 hidden sm:inline">Dashboard</span>
+        </button>
+        <button data-tab="flashcards" onclick="switchTab('flashcards')" class="tab-btn flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-semibold border-b-2 transition whitespace-nowrap">
+          <span>핵심 용어</span>
+          <span class="text-xs opacity-70 hidden sm:inline">Flashcards</span>
+        </button>
+        <button data-tab="dialogues" onclick="switchTab('dialogues')" class="tab-btn flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-semibold border-b-2 transition whitespace-nowrap">
+          <span>실무 회화</span>
+          <span class="text-xs opacity-70 hidden sm:inline">Dialogues</span>
+        </button>
+        <button data-tab="quiz" onclick="switchTab('quiz')" class="tab-btn flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-semibold border-b-2 transition whitespace-nowrap">
+          <span>실력 점검</span>
+          <span class="text-xs opacity-70 hidden sm:inline">Quiz</span>
+        </button>
+        <button data-tab="wordlist" onclick="switchTab('wordlist')" class="tab-btn flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-semibold border-b-2 transition whitespace-nowrap">
+          <span>단어장</span>
+          <span class="text-xs opacity-70 hidden sm:inline">Word List</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="space-y-6">
+      <!-- Greeting & Focus Banner -->
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-8 shadow-md">
+        <div class="absolute right-0 top-0 -mr-12 -mt-12 w-64 h-64 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none"></div>
+        <div class="absolute left-1/3 bottom-0 w-48 h-48 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none"></div>
+        <div class="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div class="space-y-3 max-w-2xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-medium text-indigo-100">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span id="today-date">Today's Session</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-bold tracking-tight font-kr">
+              안녕하세요! 오늘도 비즈니스 한국어 시작해 볼까요?
+            </h2>
+            <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+              Today's Focus: <strong class="text-white font-semibold">Financial Statements & Audit (재무제표 및 외부감사)</strong>. Review 10 key accounting terms and practice formal quarterly review expressions.
+            </p>
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+              <button onclick="switchTab('flashcards')" class="px-5 py-2.5 rounded-xl bg-white text-slate-900 font-bold text-sm hover:bg-indigo-50 transition shadow-sm flex items-center gap-2">
+                <span>Start Daily Review</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+              </button>
+              <button onclick="switchTab('dialogues')" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm border border-white/15 transition">
+                Practice Dialogues
+              </button>
+            </div>
+          </div>
+
+          <!-- Compact Daily Progress Circle / Card -->
+          <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-5 min-w-[210px] flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between text-xs font-medium text-indigo-100">
+              <span>Daily Goal</span>
+              <span id="dash-goal-pct" class="text-emerald-300 font-bold">0%</span>
+            </div>
+            <div class="text-3xl font-extrabold tracking-tight">
+              <span id="dash-reviewed">0</span><span class="text-lg font-medium text-slate-300"> / 10</span>
+            </div>
+            <div class="w-full h-2.5 bg-white/15 rounded-full overflow-hidden">
+              <div id="dash-progress-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <p class="text-[11px] text-slate-300">Cards reviewed today</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Stats Row -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-center gap-4">
+          <div class="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 text-xl font-bold">
+            🔥
+          </div>
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Current Streak</p>
+            <p class="text-2xl font-extrabold text-slate-900 mt-0.5"><span id="stat-streak">1</span> <span class="text-sm font-medium text-slate-500">days</span></p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-center gap-4">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 text-xl font-bold">
+            ✓
+          </div>
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Terms Mastered</p>
+            <p class="text-2xl font-extrabold text-slate-900 mt-0.5"><span id="stat-mastered">0</span> <span class="text-sm font-medium text-slate-500">/ <span id="stat-total-terms">22</span></span></p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-center gap-4">
+          <div class="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 text-xl font-bold">
+            ★
+          </div>
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Experience</p>
+            <p class="text-2xl font-extrabold text-slate-900 mt-0.5"><span id="stat-xp">0</span> <span class="text-sm font-medium text-slate-500">XP</span></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Expression of the Day & Quick Access -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Expression of the Day -->
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold border border-indigo-100">
+                Expression of the Day · 오늘의 표현
+              </span>
+              <button onclick="speakText(eotd.kr, this)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 text-xs font-semibold transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/></svg>
+                <span>Listen</span>
+              </button>
+            </div>
+            <p id="eotd-kr" class="text-xl sm:text-2xl font-bold font-kr text-slate-900 leading-snug mb-2">
+              전년 동기 대비 영업이익이 15% 개선되었습니다.
+            </p>
+            <p id="eotd-rom" class="romanization hidden text-sm text-indigo-600 font-medium mb-2">
+              Jeonnyeon donggi daebi yeongeob-iigi 15% gaeseon-doeeotseumnida.
+            </p>
+            <p class="text-slate-600 text-sm sm:text-base font-medium mb-5">
+              "Operating profit improved by 15% compared to the same period last year."
+            </p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-slate-100">
+            <div class="bg-slate-50 rounded-xl p-3">
+              <div class="text-xs font-bold text-slate-900 font-kr">전년 동기 대비 (YoY)</div>
+              <div class="text-xs text-slate-500 mt-0.5">Compared to the same period last year</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3">
+              <div class="text-xs font-bold text-slate-900 font-kr">영업이익</div>
+              <div class="text-xs text-slate-500 mt-0.5">Operating profit / income</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3">
+              <div class="text-xs font-bold text-slate-900 font-kr">개선되다</div>
+              <div class="text-xs text-slate-500 mt-0.5">To be improved (formal passive)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Navigation Cards -->
+        <div class="space-y-3">
+          <button onclick="switchTab('flashcards')" class="w-full text-left bg-white hover:border-indigo-300 rounded-2xl border border-slate-200 p-4 shadow-sm transition group flex items-center justify-between">
+            <div>
+              <div class="text-sm font-bold text-slate-900 group-hover:text-indigo-700 transition">핵심 용어 Flashcards</div>
+              <div class="text-xs text-slate-500 mt-0.5">22 curated finance & audit terms</div>
+            </div>
+            <span class="w-8 h-8 rounded-xl bg-slate-50 group-hover:bg-indigo-50 flex items-center justify-center text-slate-400 group-hover:text-indigo-600 transition">→</span>
+          </button>
+
+          <button onclick="switchTab('dialogues')" class="w-full text-left bg-white hover:border-indigo-300 rounded-2xl border border-slate-200 p-4 shadow-sm transition group flex items-center justify-between">
+            <div>
+              <div class="text-sm font-bold text-slate-900 group-hover:text-indigo-700 transition">실무 회화 Dialogues</div>
+              <div class="text-xs text-slate-500 mt-0.5">3 workplace meeting scenarios</div>
+            </div>
+            <span class="w-8 h-8 rounded-xl bg-slate-50 group-hover:bg-indigo-50 flex items-center justify-center text-slate-400 group-hover:text-indigo-600 transition">→</span>
+          </button>
+
+          <button onclick="switchTab('quiz')" class="w-full text-left bg-white hover:border-emerald-300 rounded-2xl border border-slate-200 p-4 shadow-sm transition group flex items-center justify-between">
+            <div>
+              <div class="text-sm font-bold text-slate-900 group-hover:text-emerald-700 transition">실력 점검 Daily Quiz</div>
+              <div class="text-xs text-slate-500 mt-0.5">5-question check & earn +50 XP</div>
+            </div>
+            <span class="w-8 h-8 rounded-xl bg-slate-50 group-hover:bg-emerald-50 flex items-center justify-center text-slate-400 group-hover:text-emerald-600 transition">→</span>
+          </button>
+
+          <button onclick="switchTab('wordlist')" class="w-full text-left bg-white hover:border-slate-300 rounded-2xl border border-slate-200 p-4 shadow-sm transition group flex items-center justify-between">
+            <div>
+              <div class="text-sm font-bold text-slate-900 transition">단어장 Saved List</div>
+              <div class="text-xs text-slate-500 mt-0.5"><span id="dash-bookmarked">0</span> bookmarked terms</div>
+            </div>
+            <span class="w-8 h-8 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400 transition">→</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: FLASHCARDS ==================== -->
+    <section id="tab-flashcards" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">핵심 용어 <span class="text-slate-400 font-semibold text-lg">Vocabulary Flashcards</span></h2>
+          <p class="text-sm text-slate-500 mt-1">Click the card or press Space to flip. Use audio to refine formal Korean pronunciation.</p>
+        </div>
+        <div class="text-sm font-semibold text-slate-600 bg-white px-3.5 py-2 rounded-xl border border-slate-200 self-start sm:self-auto">
+          Card <span id="fc-index" class="text-indigo-600 font-bold">1</span> of <span id="fc-total">22</span>
+        </div>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div id="fc-categories" class="flex flex-wrap gap-2"></div>
+
+      <!-- Flashcard Stage -->
+      <div class="max-w-2xl mx-auto space-y-5">
+        <div class="perspective w-full h-[380px] sm:h-[360px]">
+          <div id="flashcard-inner" class="card-inner cursor-pointer" onclick="flipCard()">
+            <!-- FRONT -->
+            <div class="card-face bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 flex flex-col justify-between hover:border-indigo-200 transition">
+              <div class="flex items-center justify-between gap-2">
+                <span id="fc-cat-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">Category</span>
+                <div class="flex items-center gap-2" onclick="event.stopPropagation()">
+                  <button id="fc-bookmark-btn" onclick="toggleBookmarkCurrent()" class="p-2 rounded-xl border border-slate-200 text-slate-400 hover:text-amber-500 hover:border-amber-200 hover:bg-amber-50 transition" title="Bookmark">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M5 4a2 2 0 012-2h10a2 2 0 012 2v18l-7-3.5L5 22V4z"/></svg>
+                  </button>
+                  <button onclick="speakCurrentTerm(this)" class="p-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition" title="Pronounce term">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="text-center my-auto py-4">
+                <div id="fc-status-pill" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 mb-3">
+                  ✓ Mastered
+                </div>
+                <h3 id="fc-kr" class="text-4xl sm:text-5xl font-black font-kr text-slate-900 tracking-tight">손익계산서</h3>
+                <p id="fc-hanja" class="text-sm font-medium text-slate-400 mt-2">損益計算書</p>
+                <p id="fc-rom" class="romanization hidden text-sm font-semibold text-indigo-600 mt-2">son-ik-gye-san-seo</p>
+              </div>
+
+              <div class="text-center text-xs font-medium text-slate-400 flex items-center justify-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                <span>Tap card to reveal meaning & business example</span>
+              </div>
+            </div>
+
+            <!-- BACK -->
+            <div class="card-face card-back bg-slate-900 text-white rounded-3xl border border-slate-800 shadow-lg p-6 sm:p-8 flex flex-col justify-between">
+              <div class="flex items-center justify-between gap-2">
+                <span id="fc-back-kr" class="text-sm font-bold font-kr text-indigo-300">손익계산서</span>
+                <span id="fc-back-cat" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Financial Statements</span>
+              </div>
+
+              <div class="my-auto space-y-4">
+                <div>
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">English Meaning</div>
+                  <h3 id="fc-en" class="text-2xl sm:text-3xl font-extrabold text-white">Income Statement (P&L)</h3>
+                  <p id="fc-note" class="text-sm text-slate-300 mt-1.5 leading-relaxed"></p>
+                </div>
+
+                <div class="bg-white/10 border border-white/10 rounded-2xl p-4">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-300">Business Example</span>
+                    <button onclick="event.stopPropagation(); speakCurrentExample(this)" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white transition">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07"/></svg>
+                      Listen
+                    </button>
+                  </div>
+                  <p id="fc-ex-kr" class="text-sm sm:text-base font-medium font-kr text-white leading-relaxed"></p>
+                  <p id="fc-ex-en" class="text-xs sm:text-sm text-slate-300 mt-1.5"></p>
+                </div>
+              </div>
+
+              <div class="text-center text-[11px] text-slate-400">Tap to flip back</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flashcard Controls -->
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <button onclick="prevCard()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition shadow-sm">
+              ← Prev
+            </button>
+            <button onclick="nextCard()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition shadow-sm">
+              Next →
+            </button>
+          </div>
+          <div class="flex items-center gap-2.5 w-full sm:w-auto">
+            <button onclick="markStillLearning()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-bold text-sm hover:bg-amber-100 transition">
+              Still Learning
+            </button>
+            <button onclick="markMastered()" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 transition shadow-sm flex items-center justify-center gap-1.5">
+              <span>✓ Mastered</span>
+              <span class="text-xs bg-emerald-500/80 px-1.5 py-0.5 rounded-md">+10 XP</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: DIALOGUES ==================== -->
+    <section id="tab-dialogues" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">실무 회화 <span class="text-slate-400 font-semibold text-lg">Business Dialogues</span></h2>
+          <p class="text-sm text-slate-500 mt-1">Natural formal Korean (합쇼체/해요체) tailored for Korean finance & accounting workplaces.</p>
+        </div>
+        <button id="toggle-en-btn" onclick="toggleDialogueTranslations()" class="self-start sm:self-auto px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition shadow-sm">
+          Hide English Translations
+        </button>
+      </div>
+
+      <!-- Scenario Selector Pills -->
+      <div id="dialogue-tabs" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+
+      <!-- Active Dialogue Card -->
+      <div id="dialogue-content" class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden"></div>
+    </section>
+
+    <!-- ==================== TAB 4: QUIZ ==================== -->
+    <section id="tab-quiz" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">실력 점검 <span class="text-slate-400 font-semibold text-lg">Daily Quiz</span></h2>
+          <p class="text-sm text-slate-500 mt-1">Test your recognition of accounting terms and formal usage in context.</p>
+        </div>
+        <div id="quiz-progress-pill" class="text-sm font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 px-3.5 py-1.5 rounded-xl self-start sm:self-auto">
+          Question 1 / 5
+        </div>
+      </div>
+
+      <div id="quiz-container" class="max-w-2xl mx-auto"></div>
+    </section>
+
+    <!-- ==================== TAB 5: WORD LIST ==================== -->
+    <section id="tab-wordlist" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">단어장 <span class="text-slate-400 font-semibold text-lg">Saved & Full Vocabulary</span></h2>
+          <p class="text-sm text-slate-500 mt-1">Search, filter by mastery or bookmarks, and quickly review pronunciation.</p>
+        </div>
+        <button onclick="openConfirmModal()" class="self-start sm:self-auto px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold hover:bg-rose-100 transition">
+          Reset Progress
+        </button>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <input id="wl-search" type="text" oninput="renderWordList()" placeholder="Search Hangul, English, or Hanja..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+        </div>
+        <select id="wl-filter" onchange="renderWordList()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+          <option value="all">All Terms</option>
+          <option value="bookmarked">Bookmarked Only</option>
+          <option value="mastered">Mastered Only</option>
+          <option value="learning">Not Yet Mastered</option>
+        </select>
+      </div>
+
+      <!-- Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <th class="px-4 py-3">Korean Term</th>
+                <th class="px-4 py-3">English Meaning</th>
+                <th class="px-4 py-3 hidden md:table-cell">Category</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="wl-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="wl-empty" class="hidden py-12 text-center text-slate-400 text-sm">
+          No terms match your current search or filter.
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white py-5 mt-8">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div class="font-medium">FinKo Daily · 금융·회계 비즈니스 한국어</div>
+      <div>Standard Korean financial terminology · Progress saved locally in your browser</div>
+    </div>
+  </footer>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    // ---------------------------------------------------------
+    // 1. CURATED DATA: 22 Authentic Finance & Accounting Terms
+    // ---------------------------------------------------------
+    const VOCAB_DATA = [
+      {
+        id: 1, kr: '손익계산서', hanja: '損益計算書', rom: 'son-ik-gye-san-seo',
+        cat: 'Financial Statements', catKr: '재무제표',
+        en: 'Income Statement (P&L)',
+        note: 'Reports revenues, expenses, and profits over a specific period.',
+        exKr: '이번 분기 손익계산서를 확인한 결과 매출이 크게 늘었습니다.',
+        exEn: 'After checking this quarter’s income statement, revenue increased significantly.'
+      },
+      {
+        id: 2, kr: '재무상태표', hanja: '財務狀態表', rom: 'jae-mu-sang-tae-pyo',
+        cat: 'Financial Statements', catKr: '재무제표',
+        en: 'Statement of Financial Position (Balance Sheet)',
+        note: 'Modern K-IFRS term for 대차대조표; shows assets, liabilities, and equity.',
+        exKr: '결산 기준 재무상태표상 유동비율이 안정적입니다.',
+        exEn: 'The current ratio on the balance sheet as of closing is stable.'
+      },
+      {
+        id: 3, kr: '현금흐름표', hanja: '現金흐름表', rom: 'hyeon-geum-heu-reum-pyo',
+        cat: 'Financial Statements', catKr: '재무제표',
+        en: 'Cash Flow Statement',
+        note: 'Tracks operating, investing, and financing cash inflows and outflows.',
+        exKr: '영업활동 현금흐름표를 중심으로 유동성을 점검하겠습니다.',
+        exEn: 'We will review liquidity focusing on the operating cash flow statement.'
+      },
+      {
+        id: 4, kr: '영업이익', hanja: '營業利益', rom: 'yeong-eob-i-ik',
+        cat: 'Financial Statements', catKr: '재무제표',
+        en: 'Operating Profit',
+        note: 'Profit generated from core business operations before interest and taxes.',
+        exKr: '원가 절감 덕분에 영업이익률이 작년보다 개선되었습니다.',
+        exEn: 'Thanks to cost reduction, the operating profit margin improved over last year.'
+      },
+      {
+        id: 5, kr: '당기순이익', hanja: '當期純利益', rom: 'dang-gi-sun-i-ik',
+        cat: 'Financial Statements', catKr: '재무제표',
+        en: 'Net Income (for the Period)',
+        note: 'Bottom-line profit after all expenses, interest, and corporate taxes.',
+        exKr: '법인세 비용을 반영한 당기순이익은 120억 원입니다.',
+        exEn: 'Net income after reflecting corporate tax expenses is 12 billion KRW.'
+      },
+      {
+        id: 6, kr: '유동자산', hanja: '流動資產', rom: 'yu-dong-ja-san',
+        cat: 'Financial Statements', catKr: '재무제표',
+        en: 'Current Assets',
+        note: 'Assets expected to be converted into cash within one year.',
+        exKr: '현금 및 현금성 자산이 유동자산의 절반을 차지합니다.',
+        exEn: 'Cash and cash equivalents account for half of current assets.'
+      },
+      {
+        id: 7, kr: '감가상각', hanja: '減價償却', rom: 'gam-ga-sang-gak',
+        cat: 'Accounting & Audit', catKr: '회계·감사',
+        en: 'Depreciation',
+        note: 'Systematic allocation of a tangible asset’s cost over its useful life.',
+        exKr: '신규 설비의 감가상각은 정액법으로 처리합니다.',
+        exEn: 'Depreciation for the new equipment is handled using the straight-line method.'
+      },
+      {
+        id: 8, kr: '매출채권', hanja: '賣出債權', rom: 'mae-chul-chae-gwon',
+        cat: 'Accounting & Audit', catKr: '회계·감사',
+        en: 'Accounts Receivable (Trade Receivables)',
+        note: 'Amounts owed by customers for goods or services delivered on credit.',
+        exKr: '연체된 매출채권에 대해 대손충당금을 설정해야 합니다.',
+        exEn: 'We need to set aside an allowance for doubtful accounts for overdue receivables.'
+      },
+      {
+        id: 9, kr: '외부감사', hanja: '外部監査', rom: 'oe-bu-gam-sa',
+        cat: 'Accounting & Audit', catKr: '회계·감사',
+        en: 'External Audit',
+        note: 'Independent examination of financial statements by a licensed CPA firm.',
+        exKr: '다음 주부터 회계법인의 외부감사가 시작될 예정입니다.',
+        exEn: 'The accounting firm’s external audit is scheduled to begin next week.'
+      },
+      {
+        id: 10, kr: '분개', hanja: '分介', rom: 'bun-gae',
+        cat: 'Accounting & Audit', catKr: '회계·감사',
+        en: 'Journal Entry',
+        note: 'Recording debit (차변) and credit (대변) sides of a transaction.',
+        exKr: '선급비용 관련 수정 분개를 누락 없이 입력해 주세요.',
+        exEn: 'Please enter the adjusting journal entries for prepaid expenses without omission.'
+      },
+      {
+        id: 11, kr: '결산', hanja: '決算', rom: 'gyeol-san',
+        cat: 'Accounting & Audit', catKr: '회계·감사',
+        en: 'Financial Closing / Book Closing',
+        note: 'Process of finalizing accounts at month-end, quarter-end, or year-end.',
+        exKr: '월말 결산 일정에 맞춰 증빙 서류를 제출해 주시기 바랍니다.',
+        exEn: 'Please submit supporting documents according to the month-end closing schedule.'
+      },
+      {
+        id: 12, kr: '내부통제', hanja: '內部統制', rom: 'nae-bu-tong-je',
+        cat: 'Accounting & Audit', catKr: '회계·감사',
+        en: 'Internal Control',
+        note: 'Policies and procedures safeguarding assets and ensuring reliable reporting.',
+        exKr: '내부회계관리제도 평가에서 내부통제 미비점이 발견되지 않았습니다.',
+        exEn: 'No internal control deficiencies were found in the internal accounting control evaluation.'
+      },
+      {
+        id: 13, kr: '분기 실적', hanja: '分期 實績', rom: 'bun-gi sil-jeok',
+        cat: 'Corporate Finance', catKr: '기업금융',
+        en: 'Quarterly Performance / Results',
+        note: 'Financial results released for a 3-month fiscal quarter (Q1–Q4).',
+        exKr: '2분기 실적이 시장 예상치를 상회했습니다.',
+        exEn: 'Second-quarter results exceeded market expectations.'
+      },
+      {
+        id: 14, kr: '자본적 지출', hanja: '資本的 支出', rom: 'ja-bon-jeok ji-chul',
+        cat: 'Corporate Finance', catKr: '기업금융',
+        en: 'Capital Expenditure (CapEx)',
+        note: 'Funds used to acquire or upgrade long-term physical assets.',
+        exKr: '올해 자본적 지출 계획을 일부 이연하기로 결정했습니다.',
+        exEn: 'We decided to defer part of this year’s CapEx plan.'
+      },
+      {
+        id: 15, kr: '이자비용', hanja: '利子費用', rom: 'i-ja-bi-yong',
+        cat: 'Corporate Finance', catKr: '기업금융',
+        en: 'Interest Expense',
+        note: 'Cost incurred by an entity for borrowed funds.',
+        exKr: '금리 상승으로 인해 연간 이자비용 부담이 커졌습니다.',
+        exEn: 'Due to rising interest rates, the annual interest expense burden has increased.'
+      },
+      {
+        id: 16, kr: '부채비율', hanja: '負債比率', rom: 'bu-chae-bi-yul',
+        cat: 'Corporate Finance', catKr: '기업금융',
+        en: 'Debt-to-Equity Ratio',
+        note: 'Total liabilities divided by shareholders’ equity; measures leverage.',
+        exKr: '차입금 상환을 통해 부채비율을 100% 이하로 낮출 계획입니다.',
+        exEn: 'We plan to lower the debt-to-equity ratio below 100% through debt repayment.'
+      },
+      {
+        id: 17, kr: '배당금', hanja: '配當金', rom: 'bae-dang-geum',
+        cat: 'Corporate Finance', catKr: '기업금융',
+        en: 'Dividend',
+        note: 'Distribution of a portion of corporate earnings to shareholders.',
+        exKr: '주주총회에서 주당 배당금 지급안이 승인되었습니다.',
+        exEn: 'The proposal for dividend payout per share was approved at the AGM.'
+      },
+      {
+        id: 18, kr: '환헤지', hanja: '換hedge', rom: 'hwan-he-ji',
+        cat: 'Corporate Finance', catKr: '기업금융',
+        en: 'FX Hedging (Foreign Exchange Hedge)',
+        note: 'Managing exposure to currency exchange rate fluctuations.',
+        exKr: '수출 대금의 환율 변동 위험을 줄이기 위해 환헤지를 실행했습니다.',
+        exEn: 'We executed FX hedging to reduce exchange rate risk on export proceeds.'
+      },
+      {
+        id: 19, kr: '예산 편성', hanja: '豫算 編成', rom: 'ye-san pyeon-seong',
+        cat: 'Corporate Finance', catKr: '기업금융',
+        en: 'Budgeting / Budget Formulation',
+        note: 'Drafting and allocating annual departmental budgets.',
+        exKr: '내년도 예산 편성안을 다음 주 임원 회의에 보고할 예정입니다.',
+        exEn: 'We will report next year’s budget proposal at next week’s executive meeting.'
+      },
+      {
+        id: 20, kr: '부가가치세', hanja: '附加價値稅', rom: 'bu-ga-ga-chi-se',
+        cat: 'Tax & Compliance', catKr: '세무·규정',
+        en: 'Value-Added Tax (VAT)',
+        note: 'Consumption tax levied at each stage of production/distribution (10% in KR).',
+        exKr: '세금계산서를 취합하여 부가가치세 예정신고를 마쳤습니다.',
+        exEn: 'We compiled the tax invoices and completed the preliminary VAT filing.'
+      },
+      {
+        id: 21, kr: '전년 동기 대비', hanja: '前年 同期 對比', rom: 'jeon-nyeon dong-gi dae-bi',
+        cat: 'Meeting Expressions', catKr: '회의 표현',
+        en: 'Year-over-Year (YoY)',
+        note: 'Essential phrase for comparing current metrics to the same period last year.',
+        exKr: '전년 동기 대비 판관비 비중이 2%p 감소했습니다.',
+        exEn: 'Compared to the same period last year, SG&A ratio decreased by 2 percentage points.'
+      },
+      {
+        id: 22, kr: '차이 분석', hanja: '差異 分析', rom: 'cha-i bun-seok',
+        cat: 'Meeting Expressions', catKr: '회의 표현',
+        en: 'Variance Analysis',
+        note: 'Investigating differences between budgeted/planned and actual performance.',
+        exKr: '예산 대비 실적 차이 분석 자료를 첨부해 드립니다.',
+        exEn: 'I am attaching the budget-vs-actual variance analysis document.'
+      }
+    ];
+
+    const CATEGORIES = ['All', 'Financial Statements', 'Accounting & Audit', 'Corporate Finance', 'Tax & Compliance', 'Meeting Expressions'];
+
+    const EOTD = {
+      kr: '전년 동기 대비 영업이익이 15% 개선되었습니다.',
+      rom: 'Jeonnyeon donggi daebi yeongeob-iigi 15% gaeseon-doeeotseumnida.'
+    };
+    window.eotd = EOTD;
+
+    // ---------------------------------------------------------
+    // 2. REALISTIC BUSINESS DIALOGUES
+    // ---------------------------------------------------------
+    const DIALOGUES = [
+      {
+        id: 'qtr',
+        title: '분기 실적 검토 회의',
+        enTitle: 'Quarterly Earnings & Margin Review',
+        desc: 'CFO and Finance Manager review YoY profit changes and SG&A expenses.',
+        lines: [
+          {
+            role: 'CFO', side: 'left',
+            kr: '박 팀장님, 이번 3분기 손익계산서 요약 보고 부탁드립니다.',
+            rom: 'Bak timjangnim, ibeon 3bungi sonikgyesanseo yoyak bogo butakdeurimnida.',
+            en: 'Manager Park, please give us a summary report of the Q3 income statement.'
+          },
+          {
+            role: 'Finance Manager (박 팀장)', side: 'right',
+            kr: '네, 매출은 전년 동기 대비 12% 증가했고, 영업이익률도 1.5%p 개선되었습니다.',
+            rom: 'Ne, maechureun jeonnyeon donggi daebi 12% jeunggahaetgo, yeongeob-iingnyuldo 1.5%p gaeseon-doeeotseumnida.',
+            en: 'Yes, revenue grew 12% YoY, and the operating profit margin also improved by 1.5 percentage points.'
+          },
+          {
+            role: 'CFO', side: 'left',
+            kr: '당기순이익이 예상보다 소폭 줄어든 특별한 사유가 있습니까?',
+            rom: 'Danggisun-iigi yesangboda sopok jureodeun teukbyeolhan sayuga isseumnikka?',
+            en: 'Is there a specific reason net income was slightly lower than expected?'
+          },
+          {
+            role: 'Finance Manager (박 팀장)', side: 'right',
+            kr: '금리 상승으로 인한 이자비용 증가와 환율 변동 손실이 일부 반영되었습니다. 관련 차이 분석 자료를 곧 공유드리겠습니다.',
+            rom: 'Geumni sangseungeuro inhan ijabiyong jeunggawa hwanyul byeondong sonsiri ilbu banyeongdoeeotseumnida. Gwallyeon chai bunseok jaryoreul got gongyudeurigetseumnida.',
+            en: 'Increased interest expenses due to higher rates and FX losses were partially reflected. I will share the variance analysis shortly.'
+          }
+        ],
+        notes: [
+          { term: '요약 보고', desc: 'Executive summary report' },
+          { term: '소폭 줄어들다', desc: 'To decrease slightly (formal tone)' },
+          { term: '일부 반영되다', desc: 'To be partially reflected in the figures' }
+        ]
+      },
+      {
+        id: 'audit',
+        title: '외부감사 자료 요청 및 대응',
+        enTitle: 'External Audit Document Request',
+        desc: 'External Auditor requests supporting schedules for receivables and depreciation.',
+        lines: [
+          {
+            role: 'External Auditor (회계사)', side: 'left',
+            kr: '안녕하세요. 이번 외부감사와 관련하여 매출채권 연령 분석표를 요청드리고자 합니다.',
+            rom: 'Annyeonghaseyo. Ibeon oebugamsawa gwallyeonhayeo maechulchaegwon yeollyeong bunseokpyoreul yocheongdeurigoja hamnida.',
+            en: 'Hello. Regarding this external audit, we would like to request the accounts receivable aging schedule.'
+          },
+          {
+            role: 'Senior Accountant (김 대리)', side: 'right',
+            kr: '네, 알겠습니다. 대손충당금 산정 내역과 함께 오늘 오후 4시까지 회신드리겠습니다.',
+            rom: 'Ne, algetseumnida. Daesonchungdanggeum sanjeong naeyeokgwa hamkke oneul ohu 4sikkaji hoesindeurigetseumnida.',
+            en: 'Certainly. I will send it along with the allowance for doubtful accounts calculation by 4 PM today.'
+          },
+          {
+            role: 'External Auditor (회계사)', side: 'left',
+            kr: '감사합니다. 아울러 신규 기계장치의 감가상각 명세서도 확인 가능할까요?',
+            rom: 'Gamsahamnida. Aulleo singyu gigyejangchiui gamgasanggak myeongseseodo hwagin ganeunghalkkayo?',
+            en: 'Thank you. In addition, could we check the depreciation schedule for the new machinery?'
+          },
+          {
+            role: 'Senior Accountant (김 대리)', side: 'right',
+            kr: '물론입니다. 정액법 기준 수정 분개 내역까지 첨부하여 내부통제 증빙과 함께 전달드리겠습니다.',
+            rom: 'Mullonimnida. Jeongaekbeop gijun sujeong bungae naeyeokkkaji cheombuhayeo naebutongje jeungbinggwa hamkke jeondaldeurigetseumnida.',
+            en: 'Of course. I will attach the straight-line adjusting journal entries along with the internal control supporting evidence.'
+          }
+        ],
+        notes: [
+          { term: '연령 분석표', desc: 'Aging schedule (for receivables)' },
+          { term: '회신드리다', desc: 'Humble/formal way to say "to reply / send back"' },
+          { term: '아울러', desc: 'Formal transition meaning "in addition / furthermore"' }
+        ]
+      },
+      {
+        id: 'budget',
+        title: '예산 차이 및 현금흐름 논의',
+        enTitle: 'Budget Variance & Cash Flow',
+        desc: 'FP&A Lead discusses CapEx deferral and liquidity planning.',
+        lines: [
+          {
+            role: 'Finance Director (이 상무)', side: 'left',
+            kr: '하반기 현금흐름표 전망치를 보니 유동자산 여유가 다소 빠듯해 보입니다.',
+            rom: 'Habangi hyeongeumheureumpyo jeonmangchireul boni yudongjasan yeoyuga daso ppadeutae boimnida.',
+            en: 'Looking at the H2 cash flow forecast, our current asset buffer looks somewhat tight.'
+          },
+          {
+            role: 'FP&A Lead (최 차장)', side: 'right',
+            kr: '네, 맞습니다. 그래서 우선순위가 낮은 자본적 지출 일부를 내년 1분기로 이연하는 방안을 검토 중입니다.',
+            rom: 'Ne, matseumnida. Geuraeseo useonsunwiga najeun jabonjeok jichul ilbureul naenyeon 1bungiro iyeonhaneun banganeul geomto jungimnida.',
+            en: 'Yes, that is correct. Therefore, we are reviewing deferring some lower-priority CapEx to Q1 next year.'
+          },
+          {
+            role: 'Finance Director (이 상무)', side: 'left',
+            kr: '부채비율 관리 측면에서도 적절한 판단이네요. 내년도 예산 편성안에도 반영해 주세요.',
+            rom: 'Buchaebiyul gwalli cheungmyeonesedo jeokjeolhan pandanineyo. Naenyeondo yesan pyeongseonganedo banyeonghae juseyo.',
+            en: 'That is a sensible decision from a debt-to-equity management perspective as well. Please reflect it in next year’s budget draft.'
+          }
+        ],
+        notes: [
+          { term: '다소 빠듯하다', desc: 'Somewhat tight (diplomatic tone for cash crunch)' },
+          { term: '이연하다', desc: 'To defer / postpone (accounting & budgeting term)' },
+          { term: '~측면에서', desc: 'From the perspective/aspect of ~' }
+        ]
+      }
+    ];
+
+    // ---------------------------------------------------------
+    // 3. STATE & LOCALSTORAGE PERSISTENCE
+    // ---------------------------------------------------------
+    const STORAGE_KEY = 'finko_daily_state_v1';
+    const DAILY_GOAL = 10;
+
+    function getTodayStr() {
+      const d = new Date();
+      return d.toISOString().split('T')[0];
+    }
+
+    function defaultState() {
+      return {
+        streak: 1,
+        lastActiveDate: getTodayStr(),
+        reviewedToday: 0,
+        xp: 0,
+        masteredIds: [],
+        bookmarkedIds: [],
+        showRomanization: false,
+        showDialogueEn: true
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        const today = getTodayStr();
+        if (parsed.lastActiveDate !== today) {
+          const last = new Date(parsed.lastActiveDate);
+          const now = new Date(today);
+          const diffDays = Math.round((now - last) / (1000 * 60 * 60 * 24));
+          parsed.streak = diffDays === 1 ? (parsed.streak || 1) + 1 : 1;
+          parsed.reviewedToday = 0;
+          parsed.lastActiveDate = today;
+        }
+        return { ...defaultState(), ...parsed };
+      } catch (e) {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage quota issues
+      }
+      updateGlobalUI();
+    }
+
+    // ---------------------------------------------------------
+    // 4. SPEECH SYNTHESIS (Korean ko-KR)
+    // ---------------------------------------------------------
+    let activeSpeakerBtn = null;
+
+    function speakText(text, btnEl) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Audio not supported in this browser', '!');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      if (activeSpeakerBtn) activeSpeakerBtn.classList.remove('speaking-pulse', 'text-indigo-600');
+
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'ko-KR';
+      utter.rate = 0.92; // Slightly slower for clear business pronunciation
+
+      const voices = window.speechSynthesis.getVoices();
+      const koVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes('ko'));
+      if (koVoice) utter.voice = koVoice;
+
+      if (btnEl) {
+        activeSpeakerBtn = btnEl;
+        btnEl.classList.add('speaking-pulse');
+      }
+      utter.onend = utter.onerror = () => {
+        if (btnEl) btnEl.classList.remove('speaking-pulse');
+      };
+      window.speechSynthesis.speak(utter);
+    }
+
+    // Preload voices
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    // ---------------------------------------------------------
+    // 5. UI HELPERS: TABS, TOAST, MODAL, ROMANIZATION
+    // ---------------------------------------------------------
+    let currentTab = 'dashboard';
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['dashboard', 'flashcards', 'dialogues', 'quiz', 'wordlist'].forEach(t => {
+        const el = document.getElementById(`tab-${t}`);
+        if (el) el.classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        btn.classList.toggle('border-indigo-600', isActive);
+        btn.classList.toggle('text-indigo-700', isActive);
+        btn.classList.toggle('border-transparent', !isActive);
+        btn.classList.toggle('text-slate-500', !isActive);
+        btn.classList.toggle('hover:text-slate-900', !isActive);
+      });
+
+      if (tab === 'flashcards') renderFlashcard();
+      if (tab === 'dialogues') renderDialogues();
+      if (tab === 'quiz' && quizState.questions.length === 0) initQuiz();
+      if (tab === 'wordlist') renderWordList();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showToast(msg, icon = '✓') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-icon').textContent = icon;
+      toast.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-4', 'opacity-0');
+      });
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-4', 'opacity-0');
+        setTimeout(() => toast.classList.add('hidden'), 300);
+      }, 2400);
+    }
+
+    function toggleRomanization() {
+      state.showRomanization = !state.showRomanization;
+      saveState();
+      applyRomanizationVisibility();
+      showToast(state.showRomanization ? 'Romanization shown' : 'Romanization hidden');
+    }
+
+    function applyRomanizationVisibility() {
+      const pill = document.getElementById('rom-pill');
+      const btn = document.getElementById('romanization-toggle');
+      pill.classList.toggle('bg-indigo-600', state.showRomanization);
+      pill.classList.toggle('bg-slate-300', !state.showRomanization);
+      btn.classList.toggle('border-indigo-300', state.showRomanization);
+      btn.classList.toggle('bg-indigo-50', state.showRomanization);
+
+      document.querySelectorAll('.romanization').forEach(el => {
+        el.classList.toggle('hidden', !state.showRomanization);
+      });
+    }
+
+    function openConfirmModal() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+    function executeReset() {
+      state = defaultState();
+      saveState();
+      closeConfirmModal();
+      renderFlashcard();
+      renderWordList();
+      showToast('All progress has been reset', '↺');
+    }
+
+    function updateGlobalUI() {
+      const pct = Math.min(100, Math.round((state.reviewedToday / DAILY_GOAL) * 100));
+      document.getElementById('header-streak').textContent = state.streak;
+      document.getElementById('header-reviewed').textContent = state.reviewedToday;
+      document.getElementById('header-goal').textContent = DAILY_GOAL;
+      document.getElementById('header-progress-bar').style.width = `${pct}%`;
+      document.getElementById('header-xp').textContent = state.xp;
+
+      document.getElementById('dash-reviewed').textContent = state.reviewedToday;
+      document.getElementById('dash-goal-pct').textContent = `${pct}%`;
+      document.getElementById('dash-progress-bar').style.width = `${pct}%`;
+      document.getElementById('stat-streak').textContent = state.streak;
+      document.getElementById('stat-mastered').textContent = state.masteredIds.length;
+      document.getElementById('stat-total-terms').textContent = VOCAB_DATA.length;
+      document.getElementById('stat-xp').textContent = state.xp;
+      document.getElementById('dash-bookmarked').textContent = state.bookmarkedIds.length;
+      applyRomanizationVisibility();
+    }
+
+    // ---------------------------------------------------------
+    // 6. FLASHCARDS LOGIC
+    // ---------------------------------------------------------
+    let activeCategory = 'All';
+    let filteredDeck = [...VOCAB_DATA];
+    let fcIndex = 0;
+
+    function renderCategoryPills() {
+      const container = document.getElementById('fc-categories');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const active = cat === activeCategory;
+        return `<button onclick="setCategory('${cat}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold transition border ${active ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'}">${cat}</button>`;
+      }).join('');
+    }
+
+    function setCategory(cat) {
+      activeCategory = cat;
+      filteredDeck = cat === 'All' ? [...VOCAB_DATA] : VOCAB_DATA.filter(item => item.cat === cat);
+      fcIndex = 0;
+      renderCategoryPills();
+      renderFlashcard();
+    }
+
+    function renderFlashcard() {
+      if (!filteredDeck.length) return;
+      const item = filteredDeck[fcIndex];
+      const inner = document.getElementById('flashcard-inner');
+      inner.classList.remove('is-flipped');
+
+      document.getElementById('fc-index').textContent = fcIndex + 1;
+      document.getElementById('fc-total').textContent = filteredDeck.length;
+      document.getElementById('fc-cat-badge').textContent = `${item.cat} · ${item.catKr}`;
+      document.getElementById('fc-kr').textContent = item.kr;
+      document.getElementById('fc-hanja').textContent = item.hanja;
+      document.getElementById('fc-rom').textContent = item.rom;
+
+      document.getElementById('fc-back-kr').textContent = item.kr;
+      document.getElementById('fc-back-cat').textContent = item.cat;
+      document.getElementById('fc-en').textContent = item.en;
+      document.getElementById('fc-note').textContent = item.note;
+      document.getElementById('fc-ex-kr').textContent = item.exKr;
+      document.getElementById('fc-ex-en').textContent = item.exEn;
+
+      const isMastered = state.masteredIds.includes(item.id);
+      document.getElementById('fc-status-pill').classList.toggle('hidden', !isMastered);
+
+      const isBookmarked = state.bookmarkedIds.includes(item.id);
+      const bmBtn = document.getElementById('fc-bookmark-btn');
+      bmBtn.classList.toggle('text-amber-500', isBookmarked);
+      bmBtn.classList.toggle('bg-amber-50', isBookmarked);
+      bmBtn.classList.toggle('border-amber-200', isBookmarked);
+      bmBtn.classList.toggle('text-slate-400', !isBookmarked);
+
+      applyRomanizationVisibility();
+    }
+
+    function flipCard() {
+      document.getElementById('flashcard-inner').classList.toggle('is-flipped');
+    }
+
+    function prevCard() {
+      fcIndex = (fcIndex - 1 + filteredDeck.length) % filteredDeck.length;
+      renderFlashcard();
+    }
+
+    function nextCard() {
+      fcIndex = (fcIndex + 1) % filteredDeck.length;
+      renderFlashcard();
+    }
+
+    function toggleBookmarkCurrent() {
+      const id = filteredDeck[fcIndex].id;
+      const idx = state.bookmarkedIds.indexOf(id);
+      if (idx === -1) {
+        state.bookmarkedIds.push(id);
+        showToast('Added to bookmarks', '★');
+      } else {
+        state.bookmarkedIds.splice(idx, 1);
+        showToast('Removed from bookmarks', '−');
+      }
+      saveState();
+      renderFlashcard();
+    }
+
+    function markMastered() {
+      const item = filteredDeck[fcIndex];
+      const newlyMastered = !state.masteredIds.includes(item.id);
+      if (newlyMastered) state.masteredIds.push(item.id);
+      state.reviewedToday += 1;
+      state.xp += 10;
+      saveState();
+      showToast(newlyMastered ? 'Mastered! +10 XP' : 'Reviewed! +10 XP', '✓');
+      nextCard();
+    }
+
+    function markStillLearning() {
+      state.reviewedToday += 1;
+      state.xp += 2;
+      // Move current card to end of deck for re-review
+      const [item] = filteredDeck.splice(fcIndex, 1);
+      filteredDeck.push(item);
+      if (fcIndex >= filteredDeck.length) fcIndex = 0;
+      saveState();
+      showToast('Kept in review queue (+2 XP)', '↺');
+      renderFlashcard();
+    }
+
+    function speakCurrentTerm(btn) {
+      speakText(filteredDeck[fcIndex].kr, btn);
+    }
+
+    function speakCurrentExample(btn) {
+      speakText(filteredDeck[fcIndex].exKr, btn);
+    }
+
+    // ---------------------------------------------------------
+    // 7. DIALOGUES LOGIC
+    // ---------------------------------------------------------
+    let activeDialogueIdx = 0;
+
+    function toggleDialogueTranslations() {
+      state.showDialogueEn = !state.showDialogueEn;
+      saveState();
+      document.getElementById('toggle-en-btn').textContent = state.showDialogueEn
+        ? 'Hide English Translations'
+        : 'Show English Translations';
+      renderDialogues();
+    }
+
+    function renderDialogues() {
+      document.getElementById('toggle-en-btn').textContent = state.showDialogueEn
+        ? 'Hide English Translations'
+        : 'Show English Translations';
+
+      const tabs = document.getElementById('dialogue-tabs');
+      tabs.innerHTML = DIALOGUES.map((d, i) => {
+        const active = i === activeDialogueIdx;
+        return `
+          <button onclick="activeDialogueIdx = ${i}; renderDialogues();" class="text-left p-4 rounded-2xl border transition ${active ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-white text-slate-800 border-slate-200 hover:border-indigo-300'}">
+            <div class="text-sm font-bold font-kr">${d.title}</div>
+            <div class="text-xs mt-1 ${active ? 'text-indigo-200' : 'text-slate-500'}">${d.enTitle}</div>
+          </button>
+        `;
+      }).join('');
+
+      const d = DIALOGUES[activeDialogueIdx];
+      const container = document.getElementById('dialogue-content');
+      container.innerHTML = `
+        <div class="p-6 border-b border-slate-100 bg-slate-50/70">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-lg font-extrabold font-kr text-slate-900">${d.title}</h3>
+              <p class="text-sm text-slate-500">${d.enTitle} — ${d.desc}</p>
+            </div>
+          </div>
+        </div>
+        <div class="p-5 sm:p-6 space-y-5">
+          ${d.lines.map(line => `
+            <div class="flex flex-col ${line.side === 'right' ? 'items-end' : 'items-start'}">
+              <div class="text-[11px] font-bold text-slate-500 mb-1 px-1">${line.role}</div>
+              <div class="max-w-xl rounded-2xl p-4 border ${line.side === 'right' ? 'bg-indigo-50/70 border-indigo-100 text-slate-900' : 'bg-slate-50 border-slate-200 text-slate-900'}">
+                <div class="flex items-start justify-between gap-3">
+                  <p class="text-sm sm:text-base font-medium font-kr leading-relaxed">${line.kr}</p>
+                  <button onclick="speakText('${line.kr.replace(/'/g, "\\'")}', this)" class="shrink-0 p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-indigo-600 hover:border-indigo-200 transition" title="Listen">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07"/></svg>
+                  </button>
+                </div>
+                <p class="romanization ${state.showRomanization ? '' : 'hidden'} text-xs text-indigo-600 font-medium mt-1.5">${line.rom}</p>
+                ${state.showDialogueEn ? `<p class="text-xs sm:text-sm text-slate-600 mt-2 pt-2 border-t border-slate-200/70">${line.en}</p>` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="p-5 sm:p-6 bg-slate-50 border-t border-slate-200">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Key Workplace Notes · 실무 표현 노트</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            ${d.notes.map(n => `
+              <div class="bg-white rounded-xl border border-slate-200 p-3">
+                <div class="text-sm font-bold font-kr text-indigo-700">${n.term}</div>
+                <div class="text-xs text-slate-600 mt-0.5">${n.desc}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // ---------------------------------------------------------
+    // 8. DAILY QUIZ LOGIC
+    // ---------------------------------------------------------
+    let quizState = {
+      questions: [],
+      index: 0,
+      score: 0,
+      answered: false
+    };
+
+    function shuffle(arr) {
+      return [...arr].sort(() => Math.random() - 0.5);
+    }
+
+    function initQuiz() {
+      const pool = shuffle(VOCAB_DATA).slice(0, 5);
+      const questions = pool.map((target, idx) => {
+        const distractors = shuffle(VOCAB_DATA.filter(v => v.id !== target.id)).slice(0, 3);
+        const options = shuffle([target, ...distractors]);
+        if (idx % 2 === 1) {
+          // Fill in the blank sentence question
+          const blanked = target.exKr.replace(target.kr, '________');
+          return {
+            type: 'fill',
+            prompt: 'Select the Korean term that best completes this business sentence:',
+            krPrompt: blanked,
+            subPrompt: target.exEn,
+            answerId: target.id,
+            target,
+            options: options.map(o => ({ id: o.id, label: o.kr, sub: '' }))
+          };
+        }
+        return {
+          type: 'meaning',
+          prompt: 'What is the best English translation for this term?',
+          krPrompt: target.kr,
+          subPrompt: target.hanja,
+          answerId: target.id,
+          target,
+          options: options.map(o => ({ id: o.id, label: o.en, sub: o.cat }))
+        };
+      });
+
+      quizState = { questions, index: 0, score: 0, answered: false };
+      renderQuiz();
+    }
+
+    function answerQuiz(optionId) {
+      if (quizState.answered) return;
+      quizState.answered = true;
+      const q = quizState.questions[quizState.index];
+      const isCorrect = optionId === q.answerId;
+      if (isCorrect) quizState.score += 1;
+      renderQuiz(optionId);
+    }
+
+    function nextQuizQuestion() {
+      quizState.index += 1;
+      quizState.answered = false;
+      if (quizState.index >= quizState.questions.length) {
+        const bonusXp = quizState.score * 10;
+        state.xp += bonusXp;
+        saveState();
+      }
+      renderQuiz();
+    }
+
+    function renderQuiz(selectedId = null) {
+      const container = document.getElementById('quiz-container');
+      const pill = document.getElementById('quiz-progress-pill');
+
+      if (quizState.index >= quizState.questions.length) {
+        pill.textContent = 'Completed';
+        const pct = Math.round((quizState.score / quizState.questions.length) * 100);
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl border border-slate-200 p-8 shadow-sm text-center space-y-5">
+            <div class="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-3xl mx-auto">
+              ${quizState.score >= 4 ? '🎉' : '💪'}
+            </div>
+            <div>
+              <h3 class="text-2xl font-extrabold text-slate-900">Quiz Complete!</h3>
+              <p class="text-slate-500 text-sm mt-1">You scored <strong class="text-slate-900">${quizState.score} / ${quizState.questions.length}</strong> (${pct}%)</p>
+            </div>
+            <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold">
+              + ${quizState.score * 10} XP Earned
+            </div>
+            <div class="pt-2">
+              <button onclick="initQuiz()" class="px-6 py-3 rounded-xl bg-slate-900 text-white font-bold text-sm hover:bg-indigo-700 transition shadow-sm">
+                Retake Quiz
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const q = quizState.questions[quizState.index];
+      pill.textContent = `Question ${quizState.index + 1} / ${quizState.questions.length}`;
+
+      container.innerHTML = `
+        <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+          <div>
+            <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full border border-indigo-100 mb-3">
+              ${q.type === 'fill' ? 'Fill in the Blank' : 'Term Recognition'}
+            </span>
+            <p class="text-sm font-medium text-slate-500 mb-2">${q.prompt}</p>
+            <div class="text-2xl sm:text-3xl font-extrabold font-kr text-slate-900 leading-snug">${q.krPrompt}</div>
+            <p class="text-sm text-slate-500 mt-1.5">${q.subPrompt}</p>
+          </div>
+
+          <div class="space-y-2.5">
+            ${q.options.map(opt => {
+              let cls = 'bg-slate-50 border-slate-200 text-slate-800 hover:border-indigo-300 hover:bg-indigo-50/40';
+              if (quizState.answered) {
+                if (opt.id === q.answerId) cls = 'bg-emerald-50 border-emerald-400 text-emerald-900 font-bold';
+                else if (opt.id === selectedId) cls = 'bg-rose-50 border-rose-300 text-rose-800';
+                else cls = 'bg-slate-50 border-slate-100 text-slate-400 opacity-70';
+              }
+              return `
+                <button ${quizState.answered ? 'disabled' : ''} onclick="answerQuiz(${opt.id})" class="w-full text-left px-4 py-3.5 rounded-2xl border transition flex items-center justify-between ${cls}">
+                  <span class="text-sm sm:text-base font-medium ${q.type === 'fill' ? 'font-kr' : ''}">${opt.label}</span>
+                  ${opt.sub ? `<span class="text-[11px] opacity-60 hidden sm:inline">${opt.sub}</span>` : ''}
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          ${quizState.answered ? `
+            <div class="rounded-2xl p-4 border ${selectedId === q.answerId ? 'bg-emerald-50/70 border-emerald-200' : 'bg-amber-50/70 border-amber-200'} flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div class="text-sm font-bold ${selectedId === q.answerId ? 'text-emerald-800' : 'text-amber-900'}">
+                  ${selectedId === q.answerId ? '✓ Correct!' : 'Not quite —'} ${q.target.kr} = ${q.target.en}
+                </div>
+                <p class="text-xs text-slate-600 mt-1">${q.target.note}</p>
+              </div>
+              <button onclick="nextQuizQuestion()" class="shrink-0 px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-indigo-700 transition">
+                ${quizState.index + 1 === quizState.questions.length ? 'See Results →' : 'Next →'}
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    // ---------------------------------------------------------
+    // 9. WORD LIST LOGIC
+    // ---------------------------------------------------------
+    function renderWordList() {
+      const q = (document.getElementById('wl-search').value || '').toLowerCase().trim();
+      const filter = document.getElementById('wl-filter').value;
+
+      const list = VOCAB_DATA.filter(item => {
+        const matchesSearch = !q ||
+          item.kr.toLowerCase().includes(q) ||
+          item.en.toLowerCase().includes(q) ||
+          item.hanja.toLowerCase().includes(q) ||
+          item.rom.toLowerCase().includes(q);
+        if (!matchesSearch) return false;
+        if (filter === 'bookmarked') return state.bookmarkedIds.includes(item.id);
+        if (filter === 'mastered') return state.masteredIds.includes(item.id);
+        if (filter === 'learning') return !state.masteredIds.includes(item.id);
+        return true;
+      });
+
+      const tbody = document.getElementById('wl-tbody');
+      const empty = document.getElementById('wl-empty');
+      empty.classList.toggle('hidden', list.length > 0);
+
+      tbody.innerHTML = list.map(item => {
+        const mastered = state.masteredIds.includes(item.id);
+        const bookmarked = state.bookmarkedIds.includes(item.id);
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="px-4 py-3.5">
+              <div class="font-bold font-kr text-slate-900">${item.kr}</div>
+              <div class="text-[11px] text-slate-400">${item.hanja} <span class="romanization ${state.showRomanization ? '' : 'hidden'} text-indigo-600 font-medium">· ${item.rom}</span></div>
+            </td>
+            <td class="px-4 py-3.5 text-slate-700 font-medium">${item.en}</td>
+            <td class="px-4 py-3.5 hidden md:table-cell">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">${item.catKr}</span>
+            </td>
+            <td class="px-4 py-3.5">
+              ${mastered
+                ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Mastered</span>'
+                : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-500">Learning</span>'}
+            </td>
+            <td class="px-4 py-3.5 text-right whitespace-nowrap">
+              <button onclick="speakText('${item.kr}', this)" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition" title="Play audio">
+                <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07"/></svg>
+              </button>
+              <button onclick="toggleBookmarkById(${item.id})" class="p-1.5 rounded-lg transition ${bookmarked ? 'text-amber-500 bg-amber-50' : 'text-slate-300 hover:text-amber-500 hover:bg-amber-50'}" title="Toggle bookmark">
+                <svg class="w-4 h-4 inline" fill="currentColor" viewBox="0 0 24 24"><path d="M5 4a2 2 0 012-2h10a2 2 0 012 2v18l-7-3.5L5 22V4z"/></svg>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function toggleBookmarkById(id) {
+      const idx = state.bookmarkedIds.indexOf(id);
+      if (idx === -1) state.bookmarkedIds.push(id);
+      else state.bookmarkedIds.splice(idx, 1);
+      saveState();
+      renderWordList();
+    }
+
+    // Keyboard shortcuts for flashcards
+    document.addEventListener('keydown', (e) => {
+      if (currentTab !== 'flashcards') return;
+      if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT') {
+        e.preventDefault();
+        flipCard();
+      } else if (e.code === 'ArrowRight') {
+        nextCard();
+      } else if (e.code === 'ArrowLeft') {
+        prevCard();
+      }
+    });
+
+    // ---------------------------------------------------------
+    // 10. INITIALIZATION
+    // ---------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      const dateEl = document.getElementById('today-date');
+      dateEl.textContent = new Date().toLocaleDateString('en-US', {
+        weekday: 'long', month: 'short', day: 'numeric', year: 'numeric'
+      });
+
+      renderCategoryPills();
+      updateGlobalUI();
+      switchTab('dashboard');
+    });
+  </script>
+</body>
+</html>
